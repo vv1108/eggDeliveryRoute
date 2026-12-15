@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="ko">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>계란 배송 코스</title>
+    <style>
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: #f5f7fb;
+            color: #18283d;
+            font: 16px system-ui, 'Malgun Gothic', sans-serif
+        }
+
+        main {
+            max-width: 880px;
+            margin: 30px auto;
+            padding: 0 16px
+        }
+
+        h1 {
+            font-size: 28px;
+            margin: 0 0 7px
+        }
+
+        h2 {
+            font-size: 18px;
+            margin: 0 0 14px
+        }
+
+        .sub,
+        .hint {
+            color: #65758b;
+            font-size: 13px;
+            line-height: 1.6
+        }
+
+        .card {
+            background: white;
+            border: 1px solid #e4eaf2;
+            border-radius: 17px;
+            padding: 22px;
+            margin: 17px 0;
+            box-shadow: 0 6px 24px #23304a08
+        }
+
+        .depot {
+            padding: 14px;
+            border-radius: 10px;
+            background: #eef5ff;
+            font-weight: 650
+        }
+
+        .entry {
+            display: grid;
+            grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 72px;
+            gap: 9px;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #e9edf3
+        }
+
+        .entry input {
+            width: 100%;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            padding: 11px;
+            font: inherit;
+            min-width: 0
+        }
+
+        .entry .address {
+            grid-column: 1 / 3
+        }
+
+        .resolved-address {
+            grid-column: 1 / 3;
+            color: #65758b;
+            font-size: 12px;
+            overflow-wrap: anywhere
+        }
+
+        .entry .remove {
+            grid-column: 3;
+            grid-row: 1/3
+        }
+
+        button,
+        .link {
+            border: 0;
+            border-radius: 9px;
+            padding: 11px 14px;
+            font: inherit;
+            font-weight: 650;
+            cursor: pointer;
+            background: #eaf1fa;
+            color: #21486f;
+            text-decoration: none;
+            display: inline-block
+        }
+
+        button.primary {
+            background: #2463eb;
+            color: white
+        }
+
+        .remove {
+            background: #fff1f1;
+            color: #b42318
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 9px;
+            margin-top: 16px
+        }
+
+        .stop {
+            padding: 13px 0;
+            border-bottom: 1px solid #e9edf3;
+            display: flex;
+            gap: 12px;
+            align-items: flex-start
+        }
+
+        .idx {
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: #eaf1ff;
+            color: #1d4ed8;
+            width: 32px;
+            height: 32px;
+            display: grid;
+            place-items: center;
+            font-weight: 700
+        }
+
+        .detail {
+            flex: 1;
+            min-width: 0
+        }
+
+        .detail small {
+            display: block;
+            color: #66758a;
+            margin-top: 4px;
+            overflow-wrap: anywhere
+        }
+
+        .pill {
+            background: #ecfdf3;
+            color: #17623a;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-weight: 700;
+            white-space: nowrap
+        }
+
+        .warning {
+            background: #fffbeb;
+            color: #92400e;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 13px;
+            line-height: 1.6
+        }
+
+        .ok {
+            color: #15803d
+        }
+
+        .bad {
+            color: #b45309
+        }
+
+        #result {
+            display: none
+        }
+
+        .total {
+            font-size: 17px;
+            font-weight: 750;
+            color: #1e40af;
+            margin-bottom: 12px
+        }
+
+        .lookup {
+            grid-column: 1 / -1;
+            font-size: 13px;
+            padding: 7px 0;
+            justify-self: start;
+            margin-top: 7px
+        }
+
+        .lookup a {
+            color: #1d4ed8
+        }
+
+        @media(max-width:540px) {
+            main {
+                margin: 16px auto
+            }
+
+            .card {
+                padding: 16px
+            }
+
+            .entry {
+                grid-template-columns: minmax(0, 1fr) 72px
+            }
+
+            .entry .name,
+            .entry .combined,
+            .entry .address,
+            .resolved-address {
+                grid-column: 1
+            }
+
+            .entry .remove {
+                grid-column: 2;
+                grid-row: 1/4
+            }
+
+            .stop {
+                flex-wrap: wrap
+            }
+
+            .pill {
+                margin-left: 44px
+            }
+        }
+
+        .suggestions {
+            grid-column: 1 / 3;
+            display: none;
+            border: 1px solid #d5dfed;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #fff
+        }
+
+        .suggestions button {
+            display: block;
+            width: 100%;
+            text-align: left;
+            background: white;
+            border-bottom: 1px solid #edf0f5;
+            border-radius: 0;
+            font-size: 13px;
+            font-weight: 500
+        }
+
+        .suggestions button:hover {
+            background: #eef5ff
+        }
+
+        .suggestions small {
+            display: block;
+            color: #64748b
+        }
+
+        .status {
+            grid-column: 1 / 3;
+            font-size: 12px;
+            color: #64748b
+        }
+
+        .settings input {
+            width: 100%;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            padding: 11px;
+            font: inherit
+        }
+
+        .settings label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 650
+        }
+
+        .settings .hint {
+            margin-bottom: 0
+        }
+
+        .bulk-import {
+            margin: 18px 0
+        }
+
+        .bulk-import label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 650
+        }
+
+        .bulk-import textarea {
+            width: 100%;
+            min-height: 120px;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            padding: 11px;
+            font: inherit;
+            resize: vertical
+        }
+
+        .bulk-import .hint {
+            margin: 8px 0 0
+        }
+
+        @media(max-width:540px) {
+
+            .suggestions,
+            .status {
+                grid-column: 1
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <h1>🥚 계란 배송 코스</h1>
+        <p class="sub">도울마트에서 출발해 배송한 뒤 다시 도울마트로 돌아오는 코스를 정리합니다.</p>
+        <section class="card">
+            <h2>🚩 출발 · 복귀</h2>
+            <div class="depot" id="depot">전남광주통합특별시 대남대로107번길 18 도울마트</div>
+        </section>
+        <section class="card">
+            <h2>📍 배송지 입력</h2>
+            <p class="hint">장소명과 계란 종류·수량을 입력하세요. 전남광주통합특별시 검색 결과가 한 곳이면 상세 주소를 자동으로 표시하고, 여러 곳이면 후보를 선택할 수 있습니다.</p>
+            <div class="settings">
+                <p class="hint">페이지 접속 시 HTML 내부의 KAKAO_APP_KEY 설정값으로 자동 연결합니다. 카카오디벨로퍼스에서 카카오맵 활성화
+                    및 웹 도메인 등록이 필요합니다.</p><button id="connect" type="button">카카오맵 연결</button><span id="apiStatus"
+                    class="hint" role="status"></span>
+            </div>
+            <div class="bulk-import">
+                <label for="bulkInput">여러 배송지 한 번에 입력</label>
+                <textarea id="bulkInput" placeholder="바른반찬 특14&#10;하버드유치원 왕8&#10;봉선상회 대10/오10"></textarea>
+                <div class="actions"><button id="importBulk" type="button">목록 나누기</button><span id="bulkStatus"
+                        class="hint" role="status"></span></div>
+                <p class="hint">한 줄마다 장소명과 계란 종류·수량을 입력하세요. 목록을 나누면 기존 배송지는 교체됩니다. 검색 결과가 없으면 상세 주소 입력칸이 표시됩니다.</p>
+            </div>
+            <div id="rows"></div>
+            <div class="actions"><button id="add" type="button">+ 배송지 추가</button><button id="save" type="button">입력
+                    저장</button><button id="plan" class="primary" type="button">배송 코스 만들기</button></div>
+        </section>
+        <section class="card" id="result">
+            <h2>🚚 배송 코스</h2>
+            <div class="total" id="total"></div>
+            <div id="stops"></div>
+            <div class="actions"><button id="copy" type="button">코스 복사</button><button id="print"
+                    type="button">인쇄</button><a class="link" href="https://map.kakao.com/" target="_blank"
+                    rel="noopener">카카오맵 열기 ↗</a></div>
+            <p class="warning">카카오맵의 검색 결과에서 광주에 있는 정확한 지점을 선택해 주세요. 이 파일은 주소를 자동 확정하거나 도로 기준 최단 경로를 계산하지 않습니다. 배송 순서는
+                입력 순서이며, 실제 길찾기는 카카오맵에서 확인해야 합니다.</p>
+        </section>
+    </main>
+    <script>(() => { 'use strict'; const KAKAO_APP_KEY = 'b898f18b7c5f36ba5093135e92748c1f'; const depot = '전남광주통합특별시 대남대로107번길 18 도울마트', rows = document.getElementById('rows'); let planned = [], places = null; const apiStatus = document.getElementById('apiStatus'); function connect() { const key = KAKAO_APP_KEY.trim(); if (!key) { apiStatus.textContent = 'HTML 내부의 KAKAO_APP_KEY 설정에 JavaScript 키를 입력하세요.'; return } if (window.kakao && window.kakao.maps) { window.kakao.maps.load(() => { places = new kakao.maps.services.Places(); apiStatus.textContent = '장소 자동완성 준비 완료' }); return } apiStatus.textContent = '연결 중...'; const script = document.createElement('script'); script.src = 'https://dapi.kakao.com/v2/maps/sdk.js?autoload=false&appkey=' + encodeURIComponent(key) + '&libraries=services'; script.onload = () => { if (!window.kakao?.maps) { apiStatus.textContent = 'SDK를 불러오지 못했습니다.'; return } kakao.maps.load(() => { places = new kakao.maps.services.Places(); apiStatus.textContent = '장소 자동완성 준비 완료' }) }; script.onerror = () => apiStatus.textContent = '연결 실패: 키, 도메인 등록, 인터넷 연결을 확인하세요.'; document.head.append(script) } document.getElementById('connect').addEventListener('click', connect); function el(tag, cls, text) { const x = document.createElement(tag); if (cls) x.className = cls; if (text !== undefined) x.textContent = text; return x } function add(name = '', combined = '', address = '') { const r = el('div', 'entry'); const n = el('input', 'name'), q = el('input', 'combined'), a = el('input', 'address'); n.placeholder = '장소명 (예: 바른반찬)'; n.setAttribute('aria-label', '장소명'); n.value = name; q.placeholder = '계란 종류·수량 (선택, 예: 특14)'; q.setAttribute('aria-label', '계란 종류 및 수량'); q.value = combined; a.placeholder = '광주 상세 주소 (다른 지역 동명 장소 방지)'; a.setAttribute('aria-label', '광주 상세 주소'); a.value = address; const del = el('button', 'remove', '삭제'); del.type = 'button'; del.addEventListener('click', () => r.remove()); const suggestions = el('div', 'suggestions'); const status = el('div', 'status'); let timer = 0, serial = 0; function search() { clearTimeout(timer); const id = ++serial; const query = (a.value.trim() || n.value.trim()); suggestions.replaceChildren(); suggestions.style.display = 'none'; if (!query || query.length < 2) return; if (!places) { status.textContent = '자동완성을 사용하려면 위에서 카카오맵 키를 연결하세요.'; return } status.textContent = '광주 지역 검색 중...'; timer = setTimeout(() => { places.keywordSearch('광주 ' + query, (data, code) => { if (id !== serial) return; status.textContent = ''; if (code !== kakao.maps.services.Status.OK) { status.textContent = '검색 결과가 없습니다. 주소를 직접 입력하거나 검색어를 바꿔 보세요.'; return } const local = data.filter(x => /광주광역시|광주통합특별시/.test(x.address_name || '') || /광주광역시|광주통합특별시/.test(x.road_address_name || '')); if (!local.length) { status.textContent = '광주 지역 결과가 없습니다. 주소를 직접 확인해 주세요.'; return } local.slice(0, 10).forEach(x => { const b = el('button', null, x.place_name); b.type = 'button'; b.append(el('small', null, x.road_address_name || x.address_name)); b.addEventListener('click', () => { n.value = x.place_name; a.value = x.road_address_name || x.address_name; suggestions.replaceChildren(); suggestions.style.display = 'none'; status.textContent = '선택한 주소: ' + a.value }); suggestions.append(b) }); suggestions.style.display = 'block' }, { size: 15 }) }, 350) } n.addEventListener('input', search); a.addEventListener('input', search); const lookup = el('div', 'lookup'); const link = el('a', null, '카카오맵에서 광주 장소 찾기 ↗'); link.target = '_blank'; link.rel = 'noopener'; link.href = 'https://map.kakao.com/'; link.addEventListener('click', () => { link.href = 'https://map.kakao.com/link/search/' + encodeURIComponent('광주 ' + (a.value.trim() || n.value.trim())) }); lookup.append(link); r.append(n, q, a, del, suggestions, status, lookup); rows.append(r) } function collect() { return [...rows.children].map(r => ({ name: r.querySelector('.name').value.trim(), combined: r.querySelector('.combined').value.trim(), address: r.querySelector('.address').value.trim() })) } function validate(items) { if (!items.length) return '배송지를 추가해 주세요.'; for (let i = 0; i < items.length; i++) { const x = items[i]; if (!x.name) return `${i + 1}번째 장소명을 입력하세요.`; if (x.combined && !/^(.*?)(\d+)$/.test(x.combined)) return `${i + 1}번째 계란 수량은 '특14'처럼 숫자로 끝나야 합니다.`; if (!x.address) return `${i + 1}번째 광주 상세 주소를 입력하세요. 카카오맵에서 위치를 확인한 뒤 입력하면 다른 지역의 같은 이름 장소를 피할 수 있습니다.` } return '' } function text() { return ['출발/복귀: ' + depot, ...planned.map((x, i) => `${i + 1}. ${[x.name, x.combined, x.address].filter(Boolean).join(' | ')}`), '복귀: ' + depot].join('\n') } document.getElementById('add').addEventListener('click', () => add()); document.getElementById('save').addEventListener('click', () => { try { localStorage.setItem('eggRouteV2', JSON.stringify(collect())); alert('이 브라우저에 저장했습니다.') } catch { alert('저장할 수 없는 브라우저 환경입니다.') } }); document.getElementById('plan').addEventListener('click', () => { const items = collect(), error = validate(items); if (error) { alert(error); return } planned = items; const total = items.reduce((s, x) => s + (x.combined.match(/\d+/g) || []).reduce((total, count) => total + Number(count), 0), 0); document.getElementById('total').textContent = `배송지 ${items.length}곳 · 계란 총 ${total.toLocaleString('ko-KR')}개`; const stops = document.getElementById('stops'); stops.replaceChildren(); function stop(index, name, address, qty) { const row = el('div', 'stop'), num = el('span', 'idx', index), detail = el('div', 'detail'), title = el('strong', null, name), small = el('small', null, address); detail.append(title, small); row.append(num, detail); if (qty) row.append(el('span', 'pill', qty)); stops.append(row) } stop('S', '도울마트 출발', depot); items.forEach((x, i) => stop(String(i + 1), x.name, x.address, x.combined)); stop('E', '도울마트 복귀', depot); document.getElementById('result').style.display = 'block'; document.getElementById('result').scrollIntoView({ behavior: 'smooth' }) }); document.getElementById('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text()); alert('코스를 복사했습니다.') } catch { const t = el('textarea'); t.value = text(); document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); alert('코스를 복사했습니다.') } }); document.getElementById('print').addEventListener('click', () => window.print()); try { const saved = JSON.parse(localStorage.getItem('eggRouteV2') || 'null'); if (Array.isArray(saved) && saved.length) { saved.forEach(x => add(x.name, x.combined, x.address)); return } } catch { } [['바른반찬', '특14', ''], ['하버드유치원', '왕8', ''], ['아참잘계림점', '오10', '']].forEach(x => add(...x)) })();</script>
+    <script>document.getElementById('connect').click();</script>
+    <script>
+        (() => {
+            const rows = document.getElementById('rows');
+            const bulkInput = document.getElementById('bulkInput');
+            const bulkStatus = document.getElementById('bulkStatus');
+
+            document.getElementById('importBulk').addEventListener('click', () => {
+                const items = [];
+                const lines = bulkInput.value.split(/\r?\n/);
+
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i].trim();
+                    if (!line) continue;
+
+                    const match = line.match(/^(.+?)\s+(\S.*)$/);
+                    const combined = match && /^(.*?)(\d+)$/.test(match[2].trim())
+                        ? match[2].trim()
+                        : '';
+                    const name = combined ? match[1].trim() : line;
+                    items.push({ name, combined });
+                }
+
+                if (!items.length) {
+                    bulkStatus.textContent = '배송지 목록을 입력하세요.';
+                    return;
+                }
+
+                rows.replaceChildren();
+                items.forEach(item => {
+                    document.getElementById('add').click();
+                    const row = rows.lastElementChild;
+                    const name = row.querySelector('.name');
+                    name.value = item.name;
+                    row.querySelector('.combined').value = item.combined;
+                    name.dispatchEvent(new Event('input', { bubbles: true }));
+                });
+                bulkStatus.textContent = `${items.length}곳으로 나눴습니다. 장소명 검색 결과를 확인하세요.`;
+            });
+
+            document.getElementById('plan').addEventListener('click', () => {
+                const entries = [...rows.children];
+                if (!entries.length || entries.some(entry =>
+                    !entry.querySelector('.name').value.trim() ||
+                    !entry.querySelector('.address').value.trim() ||
+                    (entry.querySelector('.combined').value.trim() &&
+                        !/^(.*?)(\d+)$/.test(entry.querySelector('.combined').value.trim()))
+                )) return;
+
+                const total = entries.reduce((sum, entry) => {
+                    const quantities = entry.querySelector('.combined').value.match(/\d+/g) || [];
+                    return sum + quantities.reduce((subtotal, quantity) => subtotal + Number(quantity), 0);
+                }, 0);
+                const hasMissingQuantity = entries.some(entry =>
+                    !entry.querySelector('.combined').value.trim()
+                );
+                document.getElementById('total').textContent =
+                    `배송지 ${entries.length}곳 · ${hasMissingQuantity ? '일부 수량 미입력 · 입력된 ' : ''}계란 총 ${total.toLocaleString('ko-KR')}개`;
+            });
+        })();
+    </script>
+    <script>
+        const rows = document.getElementById('rows');
+
+        function showManualAddress(entry) {
+            const address = entry.querySelector('.address');
+            address.type = 'text';
+            address.placeholder = '카카오맵에서 확인한 상세 주소 입력';
+            address.setAttribute('aria-label', '상세 주소 직접 입력');
+            entry.querySelector('.resolved-address').textContent =
+                '검색 결과가 없습니다. 카카오맵에서 주소를 확인해 입력할 수 있습니다.';
+        }
+
+        function prepareEntry(entry) {
+            const address = entry.querySelector('.address');
+            if (!address || entry.querySelector('.resolved-address')) return;
+
+            address.type = 'hidden';
+            address.removeAttribute('placeholder');
+            address.removeAttribute('aria-label');
+
+            const display = document.createElement('div');
+            display.className = 'resolved-address';
+            display.setAttribute('aria-live', 'polite');
+            display.textContent = address.value
+                ? `상세 주소: ${address.value}`
+                : '상세 주소: 장소 검색 결과에서 선택하면 표시됩니다.';
+            address.insertAdjacentElement('afterend', display);
+
+            entry.querySelector('.name').addEventListener('input', () => {
+                address.value = '';
+                address.type = 'hidden';
+                address.removeAttribute('placeholder');
+                address.removeAttribute('aria-label');
+                display.textContent = '상세 주소: 장소 검색 결과에서 선택하면 표시됩니다.';
+            }, true);
+            address.addEventListener('input', event => {
+                if (address.type === 'hidden') return;
+                display.textContent = address.value
+                    ? `상세 주소: ${address.value}`
+                    : '상세 주소: 카카오맵에서 확인해 입력하세요.';
+                entry.querySelector('.status').textContent = address.value
+                    ? '직접 입력한 주소를 사용합니다.'
+                    : '상세 주소를 입력하세요.';
+                event.stopImmediatePropagation();
+            }, true);
+        }
+
+        rows.querySelectorAll('.entry').forEach(prepareEntry);
+        rows.addEventListener('click', event => {
+            const target = event.target;
+            if (!(target instanceof Element)) return;
+            const button = target.closest('.suggestions button');
+            if (!button) return;
+
+            const entry = button.closest('.entry');
+            setTimeout(() => {
+                const address = entry.querySelector('.address').value;
+                entry.querySelector('.resolved-address').textContent = `상세 주소: ${address}`;
+            }, 0);
+        }, true);
+
+        rows.addEventListener('click', event => {
+            const target = event.target;
+            if (!(target instanceof Element)) return;
+            const link = target.closest('.lookup a');
+            if (!link) return;
+            const entry = link.closest('.entry');
+            const name = entry.querySelector('.name').value.trim();
+            link.href = 'https://map.kakao.com/link/search/' + encodeURIComponent(name);
+        });
+
+        document.getElementById('plan').addEventListener('click', event => {
+            const entries = [...rows.children];
+            const hasOtherErrors = !entries.length || entries.some(entry =>
+                !entry.querySelector('.name').value.trim() ||
+                (entry.querySelector('.combined').value.trim() &&
+                    !/^(.*?)(\d+)$/.test(entry.querySelector('.combined').value.trim()))
+            );
+            if (hasOtherErrors) return;
+
+            const missingAddress = entries.find(entry => !entry.querySelector('.address').value.trim());
+            if (!missingAddress) return;
+
+            event.stopImmediatePropagation();
+            missingAddress.querySelector('.status').textContent =
+                '카카오맵 검색 결과에서 장소를 선택해 상세 주소를 확인하세요.';
+        }, true);
+
+        function isRelevantPlace(query, candidate) {
+            const name = query.toLowerCase().replace(/[\s.,·()\-_/]/g, '');
+            const result = candidate.toLowerCase().replace(/[\s.,·()\-_/]/g, '');
+            if (name.length < 3 || result.includes(name)) return true;
+
+            let previous = new Array(result.length + 1).fill(0);
+            for (const character of name) {
+                const current = new Array(result.length + 1).fill(0);
+                for (let i = 0; i < result.length; i++) {
+                    current[i + 1] = character === result[i]
+                        ? previous[i] + 1
+                        : Math.max(previous[i + 1], current[i]);
+                }
+                previous = current;
+            }
+            return previous[result.length] / name.length >= 0.6;
+        }
+
+        const suggestionsObserver = new MutationObserver(records => {
+            for (const record of records) {
+                if (record.target === rows) {
+                    record.addedNodes.forEach(node => {
+                        if (node instanceof Element && node.matches('.entry')) prepareEntry(node);
+                    });
+                    continue;
+                }
+                if (record.target.matches('.status')) {
+                    const message = record.target.textContent;
+                    if (message.includes('주소를 직접 입력') ||
+                        message.includes('주소를 직접 확인') ||
+                        message.includes('자동완성을 사용하려면')) {
+                        showManualAddress(record.target.closest('.entry'));
+                        record.target.textContent =
+                            '자동 검색 결과가 없어요. 카카오맵에서 확인한 상세 주소를 입력하거나 검색어를 바꿔 보세요.';
+                    }
+                    continue;
+                }
+                if (!record.target.matches('.suggestions') || record.target.style.display !== 'block') continue;
+                const entry = record.target.closest('.entry');
+                const query = entry.querySelector('.name').value;
+                const buttons = [...record.target.querySelectorAll('button')];
+                const relevant = buttons.filter(button =>
+                    isRelevantPlace(query, button.firstChild.textContent.trim())
+                );
+                buttons.filter(button => !relevant.includes(button)).forEach(button => button.remove());
+
+                if (!relevant.length) {
+                    record.target.replaceChildren();
+                    record.target.style.display = 'none';
+                    showManualAddress(entry);
+                    entry.querySelector('.status').textContent =
+                        '검색 후보에 장소명이 일치하지 않습니다. 주소를 직접 입력하거나 검색어를 바꿔 보세요.';
+                } else if (relevant.length === 1) {
+                    relevant[0].click();
+                }
+            }
+        });
+        suggestionsObserver.observe(rows, { childList: true, subtree: true });
+    </script>
+</body>
+
+</html>
