@@ -353,12 +353,12 @@
         <section class="card" id="result">
             <h2>🚚 배송 코스</h2>
             <div class="total" id="total"></div>
+            <p class="hint" id="routeStatus" role="status" aria-live="polite"></p>
             <div id="stops"></div>
             <div class="actions"><button id="copy" type="button">코스 복사</button><button id="print"
                     type="button">인쇄</button><a class="link" href="https://map.kakao.com/" target="_blank"
                     rel="noopener">카카오맵 열기 ↗</a></div>
-            <p class="warning">카카오맵의 검색 결과에서 광주에 있는 정확한 지점을 선택해 주세요. 이 파일은 주소를 자동 확정하거나 도로 기준 최단 경로를 계산하지 않습니다. 배송 순서는
-                입력 순서이며, 실제 길찾기는 카카오맵에서 확인해야 합니다.</p>
+            <p class="warning">카카오맵 검색에서 광주에 있는 정확한 지점을 선택해 주세요. 배송 코스 만들기를 누르면 카카오모빌리티의 도로 거리 기준으로 배송지 방문 순서를 최적화합니다. 실시간 교통 최단 시간 기준은 아닙니다.</p>
         </section>
     </main>
     <script>(() => { 'use strict'; const KAKAO_APP_KEY = 'b898f18b7c5f36ba5093135e92748c1f'; const depot = '전남광주통합특별시 대남대로107번길 18 도울마트', rows = document.getElementById('rows'); let planned = [], places = null; const apiStatus = document.getElementById('apiStatus'); function connect() { const key = KAKAO_APP_KEY.trim(); if (!key) { apiStatus.textContent = 'HTML 내부의 KAKAO_APP_KEY 설정에 JavaScript 키를 입력하세요.'; return } if (window.kakao && window.kakao.maps) { window.kakao.maps.load(() => { places = new kakao.maps.services.Places(); apiStatus.textContent = '장소 자동완성 준비 완료' }); return } apiStatus.textContent = '연결 중...'; const script = document.createElement('script'); script.src = 'https://dapi.kakao.com/v2/maps/sdk.js?autoload=false&appkey=' + encodeURIComponent(key) + '&libraries=services'; script.onload = () => { if (!window.kakao?.maps) { apiStatus.textContent = 'SDK를 불러오지 못했습니다.'; return } kakao.maps.load(() => { places = new kakao.maps.services.Places(); apiStatus.textContent = '장소 자동완성 준비 완료' }) }; script.onerror = () => apiStatus.textContent = '연결 실패: 키, 도메인 등록, 인터넷 연결을 확인하세요.'; document.head.append(script) } document.getElementById('connect').addEventListener('click', connect); function el(tag, cls, text) { const x = document.createElement(tag); if (cls) x.className = cls; if (text !== undefined) x.textContent = text; return x } function add(name = '', combined = '', address = '') { const r = el('div', 'entry'); const n = el('input', 'name'), q = el('input', 'combined'), a = el('input', 'address'); n.placeholder = '장소명 (예: 바른반찬)'; n.setAttribute('aria-label', '장소명'); n.value = name; q.placeholder = '계란 종류·수량 (선택, 예: 특14)'; q.setAttribute('aria-label', '계란 종류 및 수량'); q.value = combined; a.placeholder = '광주 상세 주소 (다른 지역 동명 장소 방지)'; a.setAttribute('aria-label', '광주 상세 주소'); a.value = address; const del = el('button', 'remove', '삭제'); del.type = 'button'; del.addEventListener('click', () => r.remove()); const suggestions = el('div', 'suggestions'); const status = el('div', 'status'); let timer = 0, serial = 0; function search() { clearTimeout(timer); const id = ++serial; const query = (a.value.trim() || n.value.trim()); suggestions.replaceChildren(); suggestions.style.display = 'none'; if (!query || query.length < 2) return; if (!places) { status.textContent = '자동완성을 사용하려면 위에서 카카오맵 키를 연결하세요.'; return } status.textContent = '광주 지역 검색 중...'; timer = setTimeout(() => { places.keywordSearch('광주 ' + query, (data, code) => { if (id !== serial) return; status.textContent = ''; if (code !== kakao.maps.services.Status.OK) { status.textContent = '검색 결과가 없습니다. 주소를 직접 입력하거나 검색어를 바꿔 보세요.'; return } const local = data.filter(x => /광주광역시|광주통합특별시/.test(x.address_name || '') || /광주광역시|광주통합특별시/.test(x.road_address_name || '')); if (!local.length) { status.textContent = '광주 지역 결과가 없습니다. 주소를 직접 확인해 주세요.'; return } local.slice(0, 10).forEach(x => { const b = el('button', null, x.place_name); b.type = 'button'; b.append(el('small', null, x.road_address_name || x.address_name)); b.addEventListener('click', () => { n.value = x.place_name; a.value = x.road_address_name || x.address_name; suggestions.replaceChildren(); suggestions.style.display = 'none'; status.textContent = '선택한 주소: ' + a.value }); suggestions.append(b) }); suggestions.style.display = 'block' }, { size: 15 }) }, 350) } n.addEventListener('input', search); a.addEventListener('input', search); const lookup = el('div', 'lookup'); const link = el('a', null, '카카오맵에서 광주 장소 찾기 ↗'); link.target = '_blank'; link.rel = 'noopener'; link.href = 'https://map.kakao.com/'; link.addEventListener('click', () => { link.href = 'https://map.kakao.com/link/search/' + encodeURIComponent('광주 ' + (a.value.trim() || n.value.trim())) }); lookup.append(link); r.append(n, q, a, del, suggestions, status, lookup); rows.append(r) } function collect() { return [...rows.children].map(r => ({ name: r.querySelector('.name').value.trim(), combined: r.querySelector('.combined').value.trim(), address: r.querySelector('.address').value.trim() })) } function validate(items) { if (!items.length) return '배송지를 추가해 주세요.'; for (let i = 0; i < items.length; i++) { const x = items[i]; if (!x.name) return `${i + 1}번째 장소명을 입력하세요.`; if (x.combined && !/^(.*?)(\d+)$/.test(x.combined)) return `${i + 1}번째 계란 수량은 '특14'처럼 숫자로 끝나야 합니다.`; if (!x.address) return `${i + 1}번째 광주 상세 주소를 입력하세요. 카카오맵에서 위치를 확인한 뒤 입력하면 다른 지역의 같은 이름 장소를 피할 수 있습니다.` } return '' } function text() { return ['출발/복귀: ' + depot, ...planned.map((x, i) => `${i + 1}. ${[x.name, x.combined, x.address].filter(Boolean).join(' | ')}`), '복귀: ' + depot].join('\n') } document.getElementById('add').addEventListener('click', () => add()); document.getElementById('save').addEventListener('click', () => { try { localStorage.setItem('eggRouteV2', JSON.stringify(collect())); alert('이 브라우저에 저장했습니다.') } catch { alert('저장할 수 없는 브라우저 환경입니다.') } }); document.getElementById('plan').addEventListener('click', () => { const items = collect(), error = validate(items); if (error) { alert(error); return } planned = items; const total = items.reduce((s, x) => s + (x.combined.match(/\d+/g) || []).reduce((total, count) => total + Number(count), 0), 0); document.getElementById('total').textContent = `배송지 ${items.length}곳 · 계란 총 ${total.toLocaleString('ko-KR')}개`; const stops = document.getElementById('stops'); stops.replaceChildren(); function stop(index, name, address, qty) { const row = el('div', 'stop'), num = el('span', 'idx', index), detail = el('div', 'detail'), title = el('strong', null, name), small = el('small', null, address); detail.append(title, small); row.append(num, detail); if (qty) row.append(el('span', 'pill', qty)); stops.append(row) } stop('S', '도울마트 출발', depot); items.forEach((x, i) => stop(String(i + 1), x.name, x.address, x.combined)); stop('E', '도울마트 복귀', depot); document.getElementById('result').style.display = 'block'; document.getElementById('result').scrollIntoView({ behavior: 'smooth' }) }); document.getElementById('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text()); alert('코스를 복사했습니다.') } catch { const t = el('textarea'); t.value = text(); document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); alert('코스를 복사했습니다.') } }); document.getElementById('print').addEventListener('click', () => window.print()); try { const saved = JSON.parse(localStorage.getItem('eggRouteV2') || 'null'); if (Array.isArray(saved) && saved.length) { saved.forEach(x => add(x.name, x.combined, x.address)); return } } catch { } [['바른반찬', '특14', ''], ['하버드유치원', '왕8', ''], ['아참잘계림점', '오10', '']].forEach(x => add(...x)) })();</script>
@@ -569,6 +569,240 @@
             }
         });
         suggestionsObserver.observe(rows, { childList: true, subtree: true });
+    </script>
+    <script>
+        (() => {
+            const rows = document.getElementById('rows');
+            const planButton = document.getElementById('plan');
+            const result = document.getElementById('result');
+            const routeStatus = document.getElementById('routeStatus');
+            const depotAddress = '전남광주통합특별시 대남대로107번길 18 도울마트';
+            let lastRoute = null;
+            let calculating = false;
+
+            function geocode(address) {
+                return new Promise(resolve => {
+                    const geocoder = new kakao.maps.services.Geocoder();
+                    geocoder.addressSearch(address, (data, status) => {
+                        if (status !== kakao.maps.services.Status.OK || !data.length) {
+                            resolve(null);
+                            return;
+                        }
+                        resolve({ x: Number(data[0].x), y: Number(data[0].y) });
+                    });
+                });
+            }
+
+            function keywordSearch(query) {
+                return new Promise(resolve => {
+                    const places = new kakao.maps.services.Places();
+                    places.keywordSearch(query, (data, status) => {
+                        resolve(status === kakao.maps.services.Status.OK ? data : []);
+                    });
+                });
+            }
+
+            async function resolveDepot() {
+                for (const address of [
+                    '광주광역시 남구 대남대로107번길 18',
+                    '광주 대남대로107번길 18',
+                    '대남대로107번길 18'
+                ]) {
+                    const point = await geocode(address);
+                    if (point) return point;
+                }
+
+                const candidates = await keywordSearch('도울마트 광주');
+                const matches = candidates.filter(place =>
+                    (place.road_address_name || '').includes('대남대로107번길')
+                    && (place.road_address_name || '').includes('18'));
+                if (matches.length === 1) {
+                    return { x: Number(matches[0].x), y: Number(matches[0].y) };
+                }
+                throw new Error('출발지 도울마트의 좌표를 찾지 못했습니다. 주소를 확인해 주세요.');
+            }
+
+            function formatDuration(seconds) {
+                const minutes = Math.round(seconds / 60);
+                const hours = Math.floor(minutes / 60);
+                return hours ? `약 ${hours}시간 ${minutes % 60}분` : `약 ${minutes}분`;
+            }
+
+            function renderRoute(stops, metrics) {
+                const stopList = document.getElementById('stops');
+                stopList.replaceChildren();
+
+                function addStop(index, name, address, quantity) {
+                    const row = document.createElement('div');
+                    row.className = 'stop';
+                    const number = document.createElement('span');
+                    number.className = 'idx';
+                    number.textContent = index;
+                    const detail = document.createElement('div');
+                    detail.className = 'detail';
+                    const title = document.createElement('strong');
+                    title.textContent = name;
+                    const location = document.createElement('small');
+                    location.textContent = address;
+                    detail.append(title, location);
+                    row.append(number, detail);
+                    if (quantity) {
+                        const pill = document.createElement('span');
+                        pill.className = 'pill';
+                        pill.textContent = quantity;
+                        row.append(pill);
+                    }
+                    stopList.append(row);
+                }
+
+                addStop('S', '도울마트 출발', depotAddress);
+                stops.forEach((stop, index) =>
+                    addStop(String(index + 1), stop.name, stop.address, stop.combined));
+                addStop('E', '도울마트 복귀', depotAddress);
+
+                const totalEggs = stops.reduce((sum, stop) => {
+                    const quantities = stop.combined.match(/\d+/g) || [];
+                    return sum + quantities.reduce((subtotal, count) => subtotal + Number(count), 0);
+                }, 0);
+                const missingQuantity = stops.some(stop => !stop.combined);
+                document.getElementById('total').textContent =
+                    `배송지 ${stops.length}곳 · ${missingQuantity ? '일부 수량 미입력 · 입력된 ' : ''}계란 총 ${totalEggs.toLocaleString('ko-KR')}개`;
+                const distance = (metrics.distance / 1000).toLocaleString('ko-KR', {
+                    maximumFractionDigits: 1
+                });
+                routeStatus.textContent = metrics.exactOrder
+                    ? `도로 거리 기준 최단 방문 순서 계산 완료 · 전체 ${distance} km · ${formatDuration(metrics.duration)}`
+                    : `도로 거리 기준 근사 방문 순서 계산 완료 (17곳 이상은 전체 최단 순서를 보장하지 않음) · 전체 ${distance} km · ${formatDuration(metrics.duration)}`;
+                result.style.display = 'block';
+                result.scrollIntoView({ behavior: 'smooth' });
+            }
+
+            async function createRoute(event) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                if (calculating) return;
+
+                result.style.display = 'block';
+                const entries = [...rows.children];
+                const stops = entries.map(entry => ({
+                    name: entry.querySelector('.name').value.trim(),
+                    combined: entry.querySelector('.combined').value.trim(),
+                    address: entry.querySelector('.address').value.trim()
+                }));
+                if (!stops.length) {
+                    routeStatus.textContent = '배송지를 추가해 주세요.';
+                    return;
+                }
+                const invalidIndex = stops.findIndex(stop =>
+                    !stop.name || !stop.address
+                    || (stop.combined && !/^(.*?)(\d+)$/.test(stop.combined)));
+                if (invalidIndex >= 0) {
+                    routeStatus.textContent = !stops[invalidIndex].name
+                        ? `${invalidIndex + 1}번째 장소명을 입력하세요.`
+                        : !stops[invalidIndex].address
+                            ? `${invalidIndex + 1}번째 배송지의 상세 주소를 검색 결과에서 선택하거나 직접 입력하세요.`
+                            : `${invalidIndex + 1}번째 계란 수량은 '특14'처럼 숫자로 끝나야 합니다.`;
+                    return;
+                }
+                if (!window.kakao || !window.kakao.maps || !window.kakao.maps.services) {
+                    routeStatus.textContent = '카카오맵 장소 검색 연결이 완료된 뒤 다시 시도해 주세요.';
+                    return;
+                }
+
+                calculating = true;
+                planButton.disabled = true;
+                lastRoute = null;
+                document.getElementById('stops').replaceChildren();
+                document.getElementById('total').textContent = '';
+                try {
+                    routeStatus.textContent = '출발지와 배송지 주소를 좌표로 확인하고 있습니다...';
+                    const depot = await resolveDepot();
+                    const locatedStops = [];
+                    for (let index = 0; index < stops.length; index++) {
+                        const stop = stops[index];
+                        const point = await geocode(stop.address);
+                        if (!point) {
+                            throw new Error(`${stop.name}의 상세 주소에서 좌표를 찾지 못했습니다. 주소를 확인해 주세요.`);
+                        }
+                        locatedStops.push({ ...stop, ...point });
+                    }
+
+                    routeStatus.textContent = '도로 거리 행렬을 조회하고 최적 방문 순서를 계산하고 있습니다...';
+                    const response = await fetch('/api/optimize', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ depot, stops: locatedStops })
+                    });
+                    const payload = await response.json();
+                    if (!response.ok) {
+                        throw new Error(payload.error || `경로 요청 실패 (HTTP ${response.status}).`);
+                    }
+                    if (!Array.isArray(payload.order) || payload.order.length !== locatedStops.length
+                        || !Number.isFinite(payload.distance) || !Number.isFinite(payload.duration)
+                        || typeof payload.exactOrder !== 'boolean') {
+                        throw new Error('서버에서 올바른 최적 경로 결과를 받지 못했습니다.');
+                    }
+                    const orderedStops = payload.order.map(index => {
+                        if (!Number.isInteger(index) || index < 0 || index >= locatedStops.length) {
+                            throw new Error('경로 결과의 배송지 순서가 올바르지 않습니다.');
+                        }
+                        return locatedStops[index];
+                    });
+                    lastRoute = {
+                        stops: orderedStops,
+                        distance: payload.distance,
+                        duration: payload.duration,
+                        exactOrder: payload.exactOrder
+                    };
+                    renderRoute(orderedStops, lastRoute);
+                } catch (error) {
+                    routeStatus.textContent = error.message || '배송 코스를 계산하지 못했습니다.';
+                    routeStatus.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                } finally {
+                    calculating = false;
+                    planButton.disabled = false;
+                }
+            }
+
+            document.addEventListener('click', event => {
+                const target = event.target;
+                if (!(target instanceof Element) || !target.closest('#plan')) return;
+                createRoute(event);
+            }, true);
+            document.getElementById('copy').addEventListener('click', event => {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                if (!lastRoute) {
+                    routeStatus.textContent = '먼저 배송 코스를 만들어 주세요.';
+                    return;
+                }
+                const lines = [
+                    `출발/복귀: ${depotAddress}`,
+                    ...lastRoute.stops.map((stop, index) =>
+                        `${index + 1}. ${[stop.name, stop.combined, stop.address].filter(Boolean).join(' | ')}`),
+                    `총 도로 거리: ${(lastRoute.distance / 1000).toLocaleString('ko-KR', {
+                        maximumFractionDigits: 1
+                    })} km · ${formatDuration(lastRoute.duration)}`,
+                    `복귀: ${depotAddress}`
+                ].join('\n');
+                const fallbackCopy = () => {
+                    const textarea = document.createElement('textarea');
+                    textarea.value = lines;
+                    document.body.append(textarea);
+                    textarea.select();
+                    const copied = document.execCommand('copy');
+                    textarea.remove();
+                    alert(copied ? '최적화된 코스를 복사했습니다.' : '코스를 복사하지 못했습니다.');
+                };
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(lines)
+                        .then(() => alert('최적화된 코스를 복사했습니다.'))
+                        .catch(fallbackCopy);
+                } else {
+                    fallbackCopy();
+                }
+            }, true);
+        })();
     </script>
 </body>
 
