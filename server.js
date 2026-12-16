@@ -5,9 +5,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { EXACT_STOP_LIMIT, optimizeRoute } = require('./route-optimizer');
 
-const PORT = Number(process.env.PORT || 8080);
+const PORT = Number(process.env.PORT || 8081);
 const HOST = '127.0.0.1';
-const PAGE_PATH = path.join(__dirname, 'egg_delivery_route_v3.html');
+const PAGE_PATH = path.join(__dirname, 'index.html');
 const WAYPOINTS_URL = 'https://apis-navi.kakaomobility.com/v1/waypoints/directions';
 const ORIGINS_URL = 'https://apis-navi.kakaomobility.com/v1/origins/directions';
 const MAX_STOPS = 30;
